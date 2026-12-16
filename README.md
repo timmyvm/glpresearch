@@ -150,7 +150,8 @@ The site runs on Vercel with a Postgres database. The build sets the database up
    | `CRON_SECRET` | another random string, for the unpaid-order job |
    | `NEXT_PUBLIC_SITE_URL` | your domain, once you have one. Until then the Vercel domain is used |
 
-3. **Redeploy.** The first build creates the tables and loads the store content without demo customers or orders. Set `SEED_DEMO=true` before that first build if you want the demo data too.
+3. **Connect a Blob store** for admin image uploads (see [Image uploads](#image-uploads) below). Without one, uploads fail on Vercel.
+4. **Redeploy.** The first build creates the tables and loads the store content without demo customers or orders. Set `SEED_DEMO=true` before that first build if you want the demo data too.
 
 If something is missing, the build stops with a message that says what to set. Production deploys come from the branch set as the production branch in Vercel (**Settings → Git**).
 
@@ -158,7 +159,19 @@ If something is missing, the build stops with a message that says what to set. P
 
 **Elsewhere:** set the same variables, with `DATABASE_URL` pointing at your Postgres, and run `npm run build`.
 
-Admin image uploads are saved to `./uploads` and served from `/api/uploads/…`. On serverless hosts the filesystem isn't persistent, so either paste image URLs or swap the upload route for object storage (Vercel Blob, S3 or Cloudinary).
+### Image uploads
+
+Admin uploads go to [Vercel Blob](https://vercel.com/docs/vercel-blob) when the project has Blob credentials, and to `./uploads` (served from `/api/uploads/…`) when it doesn't. A Vercel deployment's filesystem is read-only, so set up Blob before uploading in production:
+
+1. In the Vercel dashboard, open **Storage** → **Create** → **Blob** and create a store with **Public** access. Uploaded images appear on public pages.
+2. Connect the store to this project for Production and Preview. Vercel adds `BLOB_STORE_ID`, which the SDK pairs with the deployment's OIDC token; a static `BLOB_READ_WRITE_TOKEN` works too. Either one switches uploads to Blob.
+3. Redeploy so the functions pick up the new variables.
+
+Uploads are stored under `uploads/` in the store and saved as full `https://….public.blob.vercel-storage.com/…` URLs, which `next/image` already accepts.
+
+**Locally**, leave both variables unset and uploads keep going to `./uploads`. To try Blob from your machine, copy the `BLOB_READ_WRITE_TOKEN` from the store's page in the dashboard into `.env`, or run `vercel env pull` if the store is connected to Development.
+
+Images uploaded to `./uploads` earlier are still served from `/api/uploads/…` wherever that folder exists. It isn't committed or deployed, so re-upload any of them that production records use.
 
 ## Scripts
 
