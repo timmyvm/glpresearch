@@ -32,6 +32,11 @@ const customers = [
 
 const streets = ["Collins St", "George St", "Queen St", "Hay St", "King William St", "Macquarie St", "Northbourne Ave", "Swanston St"];
 
+// SEED_DEMO=false loads only the admin account, catalogue, batches and articles: no demo
+// customers, orders, coupons or inbox. The first Vercel build seeds this way (scripts/prepare-db.mjs).
+const withDemo = process.env.SEED_DEMO !== "false";
+const DEFAULT_ADMIN_PASSWORD = "ChangeMe123!";
+
 async function main() {
   console.log("Clearing database…");
   await db.orderEvent.deleteMany();
@@ -54,7 +59,7 @@ async function main() {
 
   console.log("Creating admin…");
   const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@glpresearch.com").toLowerCase();
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "ChangeMe123!";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
   await db.user.create({
     data: {
       email: adminEmail,
@@ -103,6 +108,16 @@ async function main() {
         },
       });
     }
+  }
+
+  console.log("Creating articles…");
+  for (const [i, a] of articles.entries()) {
+    await db.article.create({ data: { ...a, publishedAt: daysAgo(10 + i * 9) } });
+  }
+
+  if (!withDemo) {
+    console.log(`\nSeed complete (store content only, no demo data).\n  Admin login: ${adminEmail}\n`);
+    return;
   }
 
   console.log("Creating customers…");
@@ -235,11 +250,6 @@ async function main() {
     });
   }
 
-  console.log("Creating articles…");
-  for (const [i, a] of articles.entries()) {
-    await db.article.create({ data: { ...a, publishedAt: daysAgo(10 + i * 9) } });
-  }
-
   console.log("Creating inbox…");
   await db.contactMessage.createMany({
     data: [
@@ -252,7 +262,9 @@ async function main() {
     data: ["lab.manager@example.com", "peptide.chem@example.com", "research.ops@example.com", "j.doe@example.com"].map((email, i) => ({ email, createdAt: daysAgo(i * 6) })),
   });
 
-  console.log(`\nSeed complete.\n  Admin login: ${adminEmail} / ${adminPassword}\n  Demo customer: olivia.chen@example.com / Password123!\n`);
+  // Only the built-in default is echoed: a password set in the environment never goes to the logs.
+  const shownPassword = adminPassword === DEFAULT_ADMIN_PASSWORD ? ` / ${adminPassword}` : " (password from SEED_ADMIN_PASSWORD)";
+  console.log(`\nSeed complete.\n  Admin login: ${adminEmail}${shownPassword}\n  Demo customer: olivia.chen@example.com / Password123!\n`);
 }
 
 main()

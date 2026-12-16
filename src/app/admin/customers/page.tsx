@@ -21,10 +21,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const q = sp.q?.trim();
   if (q) {
     where.OR = [
-      { email: { contains: q.toLowerCase() } },
-      { firstName: { contains: q } },
-      { lastName: { contains: q } },
-      { institution: { contains: q } },
+      { email: { contains: q, mode: "insensitive" } },
+      { firstName: { contains: q, mode: "insensitive" } },
+      { lastName: { contains: q, mode: "insensitive" } },
+      { institution: { contains: q, mode: "insensitive" } },
     ];
   }
 

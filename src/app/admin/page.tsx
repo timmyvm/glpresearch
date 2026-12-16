@@ -211,7 +211,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
             {expired ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-small text-muted">
-                  {expired} order{expired === 1 ? " is" : "s are"} past the payment window. The hourly job cancels {expired === 1 ? "it" : "them"} automatically.
+                  {expired} order{expired === 1 ? " is" : "s are"} past the payment window. The daily job cancels {expired === 1 ? "it" : "them"} automatically.
                 </p>
                 <FormSubmit variant="ghost" size="sm" pendingText="Cancelling…" className="h-8 text-danger ring-1 ring-danger/40 ring-inset hover:bg-[#fbe4e1]">
                   Cancel Expired Now

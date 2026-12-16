@@ -99,7 +99,7 @@ export function SettingsForm({ action, values }: { action: (prev: ActionState, f
               onChange: setWindowHours,
               hint:
                 hours > 0
-                  ? `Unpaid orders are cancelled ${hours} hour${hours === 1 ? "" : "s"} after they are placed and their stock released, unless the customer reports payment. Checked hourly.`
+                  ? `Unpaid orders are cancelled ${hours} hour${hours === 1 ? "" : "s"} after they are placed and their stock released, unless the customer reports payment. Checked once a day.`
                   : "Enter a whole number of hours.",
             })}
             {text("cryptoBtcAddress", "BTC wallet address", { mono: true, placeholder: "bc1…" })}

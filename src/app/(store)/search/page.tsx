@@ -138,7 +138,7 @@ export default async function SearchPage({ searchParams }: Props) {
     }),
     searching && batchLike
       ? db.batch.findMany({
-          where: { published: true, batchNumber: { contains: q.toUpperCase().replace(/\s+/g, "") } },
+          where: { published: true, batchNumber: { contains: q.replace(/\s+/g, ""), mode: "insensitive" } },
           include: { product: { select: { name: true, accentColor: true } } },
           orderBy: { testedAt: "desc" },
           take: 8,

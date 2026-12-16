@@ -1,13 +1,13 @@
-// GLP Research data model.
-// SQLite for local development. To run on Postgres (Supabase, Neon, Vercel Postgres),
-// change `provider` to "postgresql", point DATABASE_URL at it, and run `npm run db:push`.
+// GLP Research data model, on Postgres (Neon, Supabase or any other host).
+// DATABASE_URL points at it. `npm run build` creates or updates the tables itself
+// (scripts/prepare-db.mjs), and `npm run db:push` does the same by hand.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

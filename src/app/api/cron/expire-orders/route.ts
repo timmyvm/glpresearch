@@ -3,7 +3,7 @@ import { expireUnpaidOrders } from "@/lib/admin/expire-orders";
 
 export const dynamic = "force-dynamic";
 
-// Hourly via vercel.json. Vercel Cron sends `Authorization: Bearer $CRON_SECRET`.
+// Daily via vercel.json (17:00 UTC, early morning in Australia): Vercel Hobby allows one run a day. Vercel Cron sends `Authorization: Bearer $CRON_SECRET`.
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "CRON_SECRET is not configured." }, { status: 500 });

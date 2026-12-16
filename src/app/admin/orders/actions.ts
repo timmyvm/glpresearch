@@ -213,7 +213,7 @@ export async function markOrderPaid(orderId: string) {
   revalidateOrder(orderId);
 }
 
-/** Runs the same job as the hourly cron, on demand. */
+/** Runs the same job as the daily cron, on demand. */
 export async function cancelExpiredOrders(): Promise<ActionState> {
   await requireAdmin();
   const cancelled = await expireUnpaidOrders();
