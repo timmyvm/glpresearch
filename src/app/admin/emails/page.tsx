@@ -1,4 +1,5 @@
 import { ChevronRight } from "lucide-react";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { cn, formatDateTime } from "@/lib/utils";
 import { EmptyState, Notice, PageHeader, Pagination } from "@/components/admin/ui";
@@ -18,7 +19,9 @@ export default async function EmailLogPage({ searchParams }: { searchParams: Pro
   const page = Math.max(1, Number(sp.page) || 1);
   const q = sp.q?.trim();
   const now = new Date();
-  const where = q ? { OR: [{ to: { contains: q.toLowerCase() } }, { subject: { contains: q } }] } : {};
+  const where: Prisma.EmailLogWhereInput = q
+    ? { OR: [{ to: { contains: q, mode: "insensitive" } }, { subject: { contains: q, mode: "insensitive" } }] }
+    : {};
   const [emails, total, failed] = await Promise.all([
     db.emailLog.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     db.emailLog.count({ where }),

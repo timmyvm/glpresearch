@@ -15,12 +15,12 @@ export function orderWhere({ q, status, claimed }: OrderFilters): Prisma.OrderWh
   const term = q?.trim();
   if (term) {
     where.OR = [
-      { number: { contains: term } },
-      { email: { contains: term.toLowerCase() } },
-      { shipFirstName: { contains: term } },
-      { shipLastName: { contains: term } },
-      { user: { is: { firstName: { contains: term } } } },
-      { user: { is: { lastName: { contains: term } } } },
+      { number: { contains: term, mode: "insensitive" } },
+      { email: { contains: term, mode: "insensitive" } },
+      { shipFirstName: { contains: term, mode: "insensitive" } },
+      { shipLastName: { contains: term, mode: "insensitive" } },
+      { user: { is: { firstName: { contains: term, mode: "insensitive" } } } },
+      { user: { is: { lastName: { contains: term, mode: "insensitive" } } } },
     ];
   }
   return where;

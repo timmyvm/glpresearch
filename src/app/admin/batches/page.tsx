@@ -16,7 +16,7 @@ export default async function BatchesPage({ searchParams }: { searchParams: Prom
   const sp = await searchParams;
   const where: Prisma.BatchWhereInput = {
     ...(sp.product ? { productId: sp.product } : {}),
-    ...(sp.q ? { batchNumber: { contains: sp.q.toUpperCase() } } : {}),
+    ...(sp.q ? { batchNumber: { contains: sp.q.trim(), mode: "insensitive" } } : {}),
   };
   const now = new Date();
   const [batches, products, expiring] = await Promise.all([

@@ -6,11 +6,13 @@ Built with **Next.js 16 (App Router)**, **React 19**, **Tailwind CSS 4**, **Pris
 
 ## Quick start
 
+The database is Postgres. Any host works: a free [Neon](https://neon.tech) or [Supabase](https://supabase.com) database, or Postgres on your machine.
+
 ```bash
 npm install            # also runs `prisma generate`
-cp .env.example .env   # then set AUTH_SECRET (openssl rand -base64 32)
-npm run db:push        # create the SQLite database
-npm run db:seed        # load products, articles, demo customers & orders
+cp .env.example .env   # then set DATABASE_URL and AUTH_SECRET (openssl rand -base64 32)
+npm run db:push        # create the tables
+npm run db:seed        # load products, articles, demo customers & orders (wipes the database first)
 npm run dev            # http://localhost:3000
 ```
 
@@ -124,17 +126,33 @@ Every transactional email is written to the admin **Email log**: welcome, order 
 
 ## Scheduled job
 
-`vercel.json` runs `GET /api/cron/expire-orders` every hour. The route needs `Authorization: Bearer $CRON_SECRET`; Vercel sends this automatically when `CRON_SECRET` is set in the project's environment variables. Outside Vercel, call it from any scheduler with that header, or use **Cancel Expired** in the admin.
+`vercel.json` runs `GET /api/cron/expire-orders` once a day at 17:00 UTC, early morning in Australia. Vercel's free Hobby plan allows one run a day; on Pro you can change the schedule to `0 * * * *` for hourly. The route needs `Authorization: Bearer $CRON_SECRET`; Vercel sends this automatically when `CRON_SECRET` is set in the project's environment variables. Outside Vercel, call it from any scheduler with that header, or use **Cancel Expired** in the admin.
 
 ## Deploying
 
-The default database is a local SQLite file, which is fine for development but not for serverless hosts. For production:
+The site runs on Vercel with a Postgres database. The build sets the database up itself (`scripts/prepare-db.mjs`, run by `npm run build`):
 
-1. Create a Postgres database (Supabase, Neon or Vercel Postgres).
-2. In `prisma/schema.prisma`, change `provider = "sqlite"` to `provider = "postgresql"`.
-3. Set `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` and `CRON_SECRET` in the host's environment. The build reads the database to pre-render the public pages, so `DATABASE_URL` must be available at build time too.
-4. Run `npm run db:push && npm run db:seed` once against the new database. Seeding wipes existing data.
-5. Deploy (e.g. Vercel). `npm run build` runs `prisma generate` first.
+- it creates any missing tables and columns (`prisma db push`), and stops the build rather than apply a change that would delete data;
+- on a completely empty database, the first deploy, it loads the catalogue, batches, articles and an admin account. It never seeds a database that has anything in it.
+
+**First deploy on Vercel**
+
+1. **Connect a database.** In the Vercel project, open **Storage → Create Database → Neon (Postgres)** and connect it to the project. This sets `DATABASE_URL` for you. Supabase works too, through the Supabase integration or by setting `DATABASE_URL` yourself (use the session pooler or direct connection for `DIRECT_URL` if `DATABASE_URL` is the transaction pooler).
+2. **Add environment variables** under **Settings → Environment Variables**:
+
+   | Variable | Value |
+   |---|---|
+   | `AUTH_SECRET` | a long random string: `openssl rand -base64 32` |
+   | `SEED_ADMIN_EMAIL` | the email you'll sign in to the admin with |
+   | `SEED_ADMIN_PASSWORD` | at least 8 characters. Only read on the first deploy |
+   | `CRON_SECRET` | another random string, for the unpaid-order job |
+   | `NEXT_PUBLIC_SITE_URL` | your domain, once you have one. Until then the Vercel domain is used |
+
+3. **Redeploy.** The first build creates the tables and loads the store content without demo customers or orders. Set `SEED_DEMO=true` before that first build if you want the demo data too.
+
+If something is missing, the build stops with a message that says what to set. Production deploys come from the branch set as the production branch in Vercel (**Settings → Git**).
+
+**Elsewhere:** set the same variables, with `DATABASE_URL` pointing at your Postgres, and run `npm run build`.
 
 Admin image uploads are saved to `./uploads` and served from `/api/uploads/…`. On serverless hosts the filesystem isn't persistent, so either paste image URLs or swap the upload route for object storage (Vercel Blob, S3 or Cloudinary).
 
@@ -143,7 +161,7 @@ Admin image uploads are saved to `./uploads` and served from `/api/uploads/…`.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the dev server |
-| `npm run build` / `npm start` | Production build / serve |
+| `npm run build` / `npm start` | Production build (syncs the schema first, and seeds an empty database) / serve |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm run test:e2e` | Playwright end-to-end tests (uses the dev server on :3000; seed first) |
 | `npm run test:flows` | Customer journey checks: register, checkout, payment, cancel, invoices, rate limits, close account. Cleans up after itself |
