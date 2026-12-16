@@ -134,9 +134,22 @@ The default database is a local SQLite file, which is fine for development but n
 2. In `prisma/schema.prisma`, change `provider = "sqlite"` to `provider = "postgresql"`.
 3. Set `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL` and `CRON_SECRET` in the host's environment. The build reads the database to pre-render the public pages, so `DATABASE_URL` must be available at build time too.
 4. Run `npm run db:push && npm run db:seed` once against the new database. Seeding wipes existing data.
-5. Deploy (e.g. Vercel). `npm run build` runs `prisma generate` first.
+5. Connect a Vercel Blob store for admin image uploads (see below).
+6. Deploy (e.g. Vercel). `npm run build` runs `prisma generate` first.
 
-Admin image uploads are saved to `./uploads` and served from `/api/uploads/…`. On serverless hosts the filesystem isn't persistent, so either paste image URLs or swap the upload route for object storage (Vercel Blob, S3 or Cloudinary).
+### Image uploads
+
+Admin uploads go to [Vercel Blob](https://vercel.com/docs/vercel-blob) when the project has Blob credentials, and to `./uploads` (served from `/api/uploads/…`) when it doesn't. A Vercel deployment's filesystem is read-only, so set up Blob before uploading in production:
+
+1. In the Vercel dashboard, open **Storage** → **Create** → **Blob** and create a store with **Public** access. Uploaded images appear on public pages.
+2. Connect the store to this project for Production and Preview. Vercel adds `BLOB_STORE_ID`, which the SDK pairs with the deployment's OIDC token; a static `BLOB_READ_WRITE_TOKEN` works too. Either one switches uploads to Blob.
+3. Redeploy so the functions pick up the new variables.
+
+Uploads are stored under `uploads/` in the store and saved as full `https://….public.blob.vercel-storage.com/…` URLs, which `next/image` already accepts.
+
+**Locally**, leave both variables unset and uploads keep going to `./uploads`. To try Blob from your machine, copy the `BLOB_READ_WRITE_TOKEN` from the store's page in the dashboard into `.env`, or run `vercel env pull` if the store is connected to Development.
+
+Images uploaded to `./uploads` earlier are still served from `/api/uploads/…` wherever that folder exists. It isn't committed or deployed, so re-upload any of them that production records use.
 
 ## Scripts
 
