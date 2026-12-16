@@ -5,11 +5,19 @@
 // rate limiting, guest checkout with account, close account. Cleans up everything it creates.
 const { existsSync } = require("node:fs");
 const { chromium } = require("@playwright/test");
-const { PrismaClient } = require("@prisma/client");
+const { PrismaPg } = require("@prisma/adapter-pg");
+// The Prisma client is generated as TypeScript, so this runs with tsx (see package.json).
+const { PrismaClient } = require("../../src/generated/prisma/client");
+const { databaseUrl } = require("../../src/lib/database-url");
+
+// Prisma 7 doesn't read .env files: read them like Next does (variables already set win).
+for (const file of [".env.local", ".env"]) {
+  if (existsSync(file)) process.loadEnvFile(file);
+}
 
 const BASE = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const OUT = require("node:path").resolve("test-results/customer-flows");
-const db = new PrismaClient();
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl() }) });
 const stamp = Date.now();
 const email = `fork.test+${stamp}@example.com`;
 const guestEmail = `fork.guest+${stamp}@example.com`;

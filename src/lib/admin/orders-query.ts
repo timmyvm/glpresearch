@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { isOrderStatus } from "@/lib/orders";
 
 export type OrderFilters = { q?: string; status?: string; claimed?: string };

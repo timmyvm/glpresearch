@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && node scripts/prepare-db.mjs && next build",
+    "build": "prisma generate && tsx scripts/prepare-db.mts && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -15,16 +15,17 @@
     "images": "node scripts/optimize-images.mjs",
     "postinstall": "prisma generate",
     "test:e2e": "playwright test",
-    "test:flows": "node tests/e2e/customer-flows.cjs"
+    "test:flows": "tsx tests/e2e/customer-flows.cjs"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "jose": "^6.2.13",
     "lucide-react": "^1.60.0",
     "next": "16.5.2",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-markdown": "^10.1.0",
@@ -49,7 +50,9 @@
     "tsx": "^4.23.15",
     "typescript": "^5"
   },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
+  "overrides": {
+    "@prisma/config": {
+      "effect": "^3.22.1"
+    }
   }
 }

@@ -1,14 +1,16 @@
 // GLP Research data model, on Postgres (Neon, Supabase or any other host).
-// DATABASE_URL points at it. `npm run build` creates or updates the tables itself
-// (scripts/prepare-db.mjs), and `npm run db:push` does the same by hand.
+// DATABASE_URL points at it; the CLI reads it in prisma.config.ts. `npm run build` creates or
+// updates the tables itself (scripts/prepare-db.mts), and `npm run db:push` does the same by hand.
 
+// The client is generated into src/generated/prisma (gitignored) by `prisma generate`, which
+// `npm install` and `npm run build` run. Import it from "@/generated/prisma/client".
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 // ─── Customers & auth ────────────────────────────────────────────────

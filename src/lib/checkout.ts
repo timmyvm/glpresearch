@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { formatMoney } from "./money";
 import { getSettings, shippingCost, type StoreSettings } from "./settings";
@@ -150,11 +150,17 @@ async function nextOrderNumber(client: Client, settings: StoreSettings, attempt:
   return `${settings.orderPrefix}-${10240 + count + attempt}`;
 }
 
+// Prisma 7 reports the unique constraint that failed through its driver adapter, not as
+// meta.target: Postgres names the index, which for `@unique` is "<Model>_<field>_key"
+// (e.g. "Order_number_key"), and gives the columns only when there's no constraint name.
+type UniqueViolationCause = { cause?: { constraint?: { fields?: string[]; index?: string } } };
+
 function isUniqueViolation(error: unknown, field?: string) {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") return false;
   if (!field) return true;
-  const target = error.meta?.target;
-  return Array.isArray(target) ? target.includes(field) : String(target ?? "").includes(field);
+  const constraint = (error.meta?.driverAdapterError as UniqueViolationCause | undefined)?.cause?.constraint;
+  if (constraint?.fields) return constraint.fields.includes(field);
+  return constraint?.index?.endsWith(`_${field}_key`) ?? false;
 }
 
 /**

@@ -1,10 +1,14 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { directDatabaseUrl } from "../src/lib/database-url";
 import { products } from "./data/products";
 import { articles } from "./data/articles";
 
-const db = new PrismaClient();
+// Run by `npm run db:seed` (`prisma db seed`), which loads .env first (prisma.config.ts).
+// Seeds over the direct connection, like schema changes.
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: directDatabaseUrl() }) });
 
 // Deterministic pseudo-random so demo data is stable between seeds.
 let seed = 42;
@@ -33,7 +37,7 @@ const customers = [
 const streets = ["Collins St", "George St", "Queen St", "Hay St", "King William St", "Macquarie St", "Northbourne Ave", "Swanston St"];
 
 // SEED_DEMO=false loads only the admin account, catalogue, batches and articles: no demo
-// customers, orders, coupons or inbox. The first Vercel build seeds this way (scripts/prepare-db.mjs).
+// customers, orders, coupons or inbox. The first Vercel build seeds this way (scripts/prepare-db.mts).
 const withDemo = process.env.SEED_DEMO !== "false";
 const DEFAULT_ADMIN_PASSWORD = "ChangeMe123!";
 

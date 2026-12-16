@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import type { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { cn, formatDateTime } from "@/lib/utils";
 import { EmptyState, Notice, PageHeader, Pagination } from "@/components/admin/ui";

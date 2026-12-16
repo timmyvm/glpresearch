@@ -16,6 +16,8 @@ npm run db:seed        # load products, articles, demo customers & orders (wipes
 npm run dev            # http://localhost:3000
 ```
 
+The data model is `prisma/schema.prisma`, and the Prisma CLI's settings (the database URL and the seed command) are in `prisma.config.ts`, which also loads `.env`. The Prisma client is generated into `src/generated/prisma` (gitignored): import it from `@/generated/prisma/client`, or use `db` from `src/lib/db.ts`. `npm install` and `npm run build` generate it; after editing the schema, run `npx prisma generate` and `npm run db:push`.
+
 Seeded logins:
 
 | Role | Email | Password |
@@ -130,7 +132,7 @@ Every transactional email is written to the admin **Email log**: welcome, order 
 
 ## Deploying
 
-The site runs on Vercel with a Postgres database. The build sets the database up itself (`scripts/prepare-db.mjs`, run by `npm run build`):
+The site runs on Vercel with a Postgres database. The build sets the database up itself (`scripts/prepare-db.mts`, run by `npm run build`):
 
 - it creates any missing tables and columns (`prisma db push`), and stops the build rather than apply a change that would delete data;
 - on a completely empty database, the first deploy, it loads the catalogue, batches, articles and an admin account. It never seeds a database that has anything in it.
@@ -151,6 +153,8 @@ The site runs on Vercel with a Postgres database. The build sets the database up
 3. **Redeploy.** The first build creates the tables and loads the store content without demo customers or orders. Set `SEED_DEMO=true` before that first build if you want the demo data too.
 
 If something is missing, the build stops with a message that says what to set. Production deploys come from the branch set as the production branch in Vercel (**Settings → Git**).
+
+**Connection strings.** The site connects through node-postgres (Prisma 7's Postgres driver), so the URL must be a plain `postgres://` or `postgresql://` one; Prisma Accelerate (`prisma+postgres://`) URLs don't work. Unlike Prisma 6, node-postgres checks the server's TLS certificate when the URL says `sslmode=require`, and logs a one-time `SECURITY WARNING` about that mode (use `sslmode=verify-full` to silence it). Neon's certificates pass. If the build or the site fails with a certificate error such as `self-signed certificate in certificate chain` (Supabase signs with its own CA), either give Node the provider's CA certificate through `NODE_EXTRA_CA_CERTS`, or add `uselibpqcompat=true` to the URL (`?sslmode=require&uselibpqcompat=true`) to encrypt without checking the certificate, as Prisma 6 did.
 
 **Elsewhere:** set the same variables, with `DATABASE_URL` pointing at your Postgres, and run `npm run build`.
 

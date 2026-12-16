@@ -25,6 +25,9 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 2678400,
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },
+  // The Prisma client generated into src/generated/prisma is bundled with the app; the runtime it
+  // imports (@prisma/client/runtime/*, including the WebAssembly query compiler) loads from
+  // node_modules. The Postgres driver (pg) is external by default.
   serverExternalPackages: ["@prisma/client", "bcryptjs"],
   async headers() {
     return [

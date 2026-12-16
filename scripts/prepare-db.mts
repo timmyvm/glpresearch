@@ -9,10 +9,14 @@
 //      admin account. A database with anything in it is never seeded, because seeding wipes.
 //
 // SKIP_DB_SETUP=1 skips steps 2 and 3.
+//
+// Runs with tsx, because the Prisma client it checks the database with is generated as TypeScript.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { databaseUrl, directDatabaseUrl } from "../src/lib/database-url";
 
 // Local builds read .env.local and .env, like Next does. Variables already set win,
 // and on Vercel they are all set by the project, so nothing is read from disk there.
@@ -23,13 +27,11 @@ for (const file of [".env.local", ".env"]) {
 const env = process.env;
 const onVercel = Boolean(env.VERCEL);
 
-// The same order as src/lib/db.ts. The Vercel integrations name these differently:
-// Neon sets DATABASE_URL and DATABASE_URL_UNPOOLED, Supabase sets POSTGRES_PRISMA_URL and
-// POSTGRES_URL_NON_POOLING. Schema changes go over the direct (unpooled) connection.
-const url = env.DATABASE_URL || env.POSTGRES_PRISMA_URL || env.POSTGRES_URL;
-const directUrl = env.DIRECT_URL || env.DATABASE_URL_UNPOOLED || env.POSTGRES_URL_NON_POOLING || url;
+// The site queries through `url`; schema changes and seeding go over the direct (unpooled)
+// connection. See src/lib/database-url.ts for the variable names the Vercel integrations set.
+const url = databaseUrl();
 
-function stop(lines) {
+function stop(lines: string[]): never {
   console.error(`\n✖ ${lines.join("\n  ")}\n`);
   process.exit(1);
 }
@@ -45,11 +47,19 @@ if (!url) {
   ]);
 }
 
-if (!/^(prisma\+)?postgres(ql)?:\/\//.test(directUrl)) {
-  stop([
-    `DATABASE_URL must be a Postgres connection string (postgresql://…), not "${directUrl.split(":")[0]}:".`,
-    "The site moved from a local SQLite file to Postgres so it can run on Vercel.",
-  ]);
+const directUrl = directDatabaseUrl() ?? url;
+
+// Prisma 7 connects through node-postgres, which takes postgres:// URLs only: not the SQLite
+// file: URL the site used before, and not prisma+postgres:// (Accelerate) URLs.
+for (const value of new Set([url, directUrl])) {
+  if (!/^postgres(ql)?:\/\//.test(value)) {
+    stop([
+      `The database URL must be a Postgres connection string (postgresql://…), not "${value.split(":")[0]}:".`,
+      value.startsWith("prisma+")
+        ? "Prisma Accelerate URLs don't work with Prisma 7's Postgres driver: use the database's direct postgres:// connection string."
+        : "The site moved from a local SQLite file to Postgres so it can run on Vercel.",
+    ]);
+  }
 }
 
 if (env.SKIP_DB_SETUP) {
@@ -57,15 +67,16 @@ if (env.SKIP_DB_SETUP) {
   process.exit(0);
 }
 
-const run = (args, extraEnv = {}) =>
+// The Prisma CLI (prisma.config.ts) and the seed pick the direct URL themselves.
+const run = (args: string[], extraEnv: Record<string, string> = {}) =>
   spawnSync("npx", ["--no-install", ...args], {
     stdio: "inherit",
-    env: { ...env, DATABASE_URL: directUrl, ...extraEnv },
+    env: { ...env, ...extraEnv },
     shell: process.platform === "win32",
   }).status;
 
 console.log("Syncing the database schema…");
-if (run(["prisma", "db", "push", "--skip-generate"]) !== 0) {
+if (run(["prisma", "db", "push"]) !== 0) {
   stop([
     "Couldn't update the database schema (Prisma's message is above).",
     "If it couldn't reach the database, check the connection string and that the database is running.",
@@ -74,7 +85,7 @@ if (run(["prisma", "db", "push", "--skip-generate"]) !== 0) {
   ]);
 }
 
-const db = new PrismaClient({ datasourceUrl: directUrl });
+const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: directUrl }) });
 const counts = await Promise.all([db.user.count(), db.product.count(), db.article.count(), db.order.count(), db.setting.count()]);
 await db.$disconnect();
 
